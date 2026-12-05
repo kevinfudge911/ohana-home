@@ -220,10 +220,10 @@
 
   // Look closer: works like the puzzle room. One finger moves the picture, two fingers pinch to zoom
   // (and move it while pinching), double-tap zooms in where you tap, mouse wheel zooms on a computer.
-  var sc = $("scene"), stg = $("stage"), Z = { s: 1, x: 0, y: 0 }, MAXS = 5;
-  // At the start the picture covers the whole scene; you can zoom out until all of it shows, and in to 5 times.
+  var sc = $("scene"), stg = $("stage"), Z = { s: 1, x: 0, y: 0 }, MAXS = 3;
+  // At the start the picture covers the whole scene; you can zoom out until all of it shows, and in until the painting is about two screen dots per painted dot (3 times at most), so it stays clear and true.
   var SW = 0, SH = 0;
-  function fitStage(){ var W = sc.clientWidth, H = sc.clientHeight, k = Math.max(W / 1520, H / 848); SW = 1520 * k; SH = 848 * k; stg.style.width = SW + "px"; stg.style.height = SH + "px"; }
+  function fitStage(){ var W = sc.clientWidth, H = sc.clientHeight, k = Math.max(W / 1520, H / 848); SW = 1520 * k; SH = 848 * k; stg.style.width = SW + "px"; stg.style.height = SH + "px"; MAXS = Math.max(1.5, Math.min(3, 4648 / SW)); }
   function home(){ fitStage(); Z = { s: 1, x: (sc.clientWidth - SW) / 2, y: (sc.clientHeight - SH) / 2 }; }
   function minS(){ return Math.min(1, sc.clientWidth / (SW || 1), sc.clientHeight / (SH || 1)); }
   function clampS(v){ return Math.min(MAXS, Math.max(minS(), v)); }
@@ -238,18 +238,7 @@
   function zoomAt(ns, cx, cy, anim){ ns = clampS(ns); var k = ns / Z.s; Z.x = cx - (cx - Z.x) * k; Z.y = cy - (cy - Z.y) * k; Z.s = ns; apply(anim); }
   // Only hint the browser while moving; once still, it redraws the picture sharp at the new size.
   var stillT = null;
-  function moving(){ stg.classList.add("moving"); clearTimeout(stillT); stillT = setTimeout(function(){ stg.classList.remove("moving"); tiles(); }, 400); }
-  function tiles(){
-    if (!SW || SW * Z.s * (window.devicePixelRatio || 1) < 3300) return;
-    var W = sc.clientWidth, H = sc.clientHeight, tw = SW * Z.s / 4, th = SH * Z.s / 2, box = $("tiles");
-    for (var r = 0; r < 2; r++) for (var c = 0; c < 4; c++) {
-      var x0 = Z.x + c * tw, y0 = Z.y + r * th;
-      if (x0 > W || y0 > H || x0 + tw < 0 || y0 + th < 0 || box.querySelector('[data-t="' + r + c + '"]')) continue;
-      var im = new Image(); im.dataset.t = "" + r + c; im.alt = ""; im.draggable = false; im.decoding = "async";
-      im.style.left = (c * 25) + "%"; im.style.top = (r * 50) + "%";
-      im.onload = function(){ this.classList.add("on"); }; im.src = "/people/art/waldo-t" + r + c + ".webp"; box.appendChild(im);
-    }
-  }
+  function moving(){ stg.classList.add("moving"); clearTimeout(stillT); stillT = setTimeout(function(){ stg.classList.remove("moving"); }, 400); }
   // Draw at most once per screen refresh, so moving stays smooth on slower phones.
   var frameQ = false;
   function applySoon(){ if (frameQ) return; frameQ = true; requestAnimationFrame(function(){ frameQ = false; apply(); }); }
@@ -398,11 +387,34 @@
   // Show the hunt only once the town picture is fully painted, so the hidden things never show on a blank page first.
   (function(){
     var town = $("stage").querySelector("img.town"), shown = false;
-    function show(){ if (shown) return; shown = true; sc.classList.add("ready"); tellHeight(); }
+    function show(){ if (shown) return; shown = true; sc.classList.add("ready"); tellHeight(); sharp(); }
+    // Sharp picture (Nov 27 2026): the lighter picture shows first, then the full-detail one swaps in once it is ready, so zooming in stays crisp.
+    function sharp(){ var hd = town.getAttribute("data-hd"); if (!hd) return; var big = new Image(); big.decoding = "async"; big.onload = function(){ var go = function(){ town.src = hd; }; if (big.decode) big.decode().then(go, go); else go(); }; big.src = hd; }
     function ready(){ if (town.decode) town.decode().then(show, show); else show(); }
     if (town.complete && town.naturalWidth) ready(); else { town.addEventListener("load", ready); town.addEventListener("error", show); }
   })();
   home(); apply(); place(); drawScene(); drawLists(); if (done) $("hunt").textContent = level < LEVELS.length ? "Next level" : "Play again"; setMode(mode); tick();
   load(); if (!DEMO) setInterval(load, 30000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden && !DEMO) load(); });
+})();
+
+// The workstation (Nov 27 2026): in its own room the find pictures, the words and the buttons sit on Ohana's wood shelf under the picture.
+// Menu / Hide tucks the shelf away so the picture fills the whole screen; Show brings it back. Remembered on this phone.
+(function(){
+  var root = document.documentElement, ws = document.getElementById("ws"), tg = document.getElementById("wsTog"),
+    sc = document.getElementById("scene"), mw = document.getElementById("mapw");
+  if (!ws || !tg || !root.classList.contains("own")) return;
+  function set(off, keep){
+    root.classList.toggle("wsoff", off);
+    tg.setAttribute("aria-expanded", off ? "false" : "true"); tg.setAttribute("aria-label", off ? "Show menu" : "Hide menu");
+    tg.querySelector("span").textContent = off ? "+" : "−"; tg.querySelector(".ws-s").textContent = off ? "Show" : "Hide";
+    if (keep) try { localStorage.setItem("waldo_ws_off", off ? "1" : "0"); } catch (e) {}
+  }
+  var off = false; try { off = localStorage.getItem("waldo_ws_off") === "1"; } catch (e) {}
+  set(off, false);
+  tg.addEventListener("click", function(){ set(!root.classList.contains("wsoff"), true); });
+  // Whenever the picture's space changes (shelf hidden or shown, a longer message, the phone turned), fit the picture again.
+  var raf = 0, last = "";
+  function refit(){ raf = 0; var k = sc.clientWidth + "x" + sc.clientHeight + "|" + (mw ? mw.clientWidth + "x" + mw.clientHeight : ""); if (k === last) return; last = k; window.dispatchEvent(new Event("resize")); }
+  if (window.ResizeObserver) { var ro = new ResizeObserver(function(){ if (!raf) raf = requestAnimationFrame(refit); }); ro.observe(sc); if (mw) ro.observe(mw); }
 })();

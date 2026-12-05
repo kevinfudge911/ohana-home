@@ -27,6 +27,9 @@ import ART_CAR from "./art/car.svg";
 import ART_SIGN from "./art/waldo-sign.webp";
 import ART_TOWN from "./art/waldo-town.webp";
 import ART_TOWN2X from "./art/waldo-town-2x.webp";
+import ART_TOWNCLEAR from "./art/waldo-town-clear.webp";
+import ART_XMAS4K from "./art/waldo-xmas-4k.webp";
+import ART_XMAS2K from "./art/waldo-xmas-2k.webp";
 import ART_PERSON from "./art/person.svg";
 
 const VERSION = "people-v6"; // schema version; places (geo, nights) added Nov 24
@@ -34,7 +37,7 @@ const ART = {
   "pinkey.webp": [ART_PINKEY, "image/webp"], "executive.webp": [ART_EXECUTIVE, "image/webp"],
   "majestic-pearl.webp": [ART_PEARL, "image/webp"], "h2-thunder.webp": [ART_H2, "image/webp"],
   "grand-van.webp": [ART_VAN, "image/webp"],
-  "fire-truck.svg": [ART_FIRETRUCK, "image/svg+xml"], "house.svg": [ART_HOUSE, "image/svg+xml"], "car.svg": [ART_CAR, "image/svg+xml"], "waldo-sign.webp": [ART_SIGN, "image/webp"], "waldo-town.webp": [ART_TOWN, "image/webp"], "waldo-town-2x.webp": [ART_TOWN2X, "image/webp"], "person.svg": [ART_PERSON, "image/svg+xml"],
+  "fire-truck.svg": [ART_FIRETRUCK, "image/svg+xml"], "house.svg": [ART_HOUSE, "image/svg+xml"], "car.svg": [ART_CAR, "image/svg+xml"], "waldo-sign.webp": [ART_SIGN, "image/webp"], "waldo-town.webp": [ART_TOWN, "image/webp"], "waldo-town-2x.webp": [ART_TOWN2X, "image/webp"], "waldo-town-clear.webp": [ART_TOWNCLEAR, "image/webp"], "waldo-xmas-4k.webp": [ART_XMAS4K, "image/webp"], "waldo-xmas-2k.webp": [ART_XMAS2K, "image/webp"], "person.svg": [ART_PERSON, "image/svg+xml"],
 };
 const LIMO_FRESH_MS = 30 * 60e3, JJ_FRESH_MS = 30 * 60e3, FEED_KEEP_MS = 3 * 864e5;
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -446,14 +449,13 @@ async function roomPage(req, env, ctx, ROOM_HTML = ROOM) {
   const live = await liveParts(env, ctx);
   const head = live ? "<style>" + styleSafe(live.bridgeCss) + "</style>\n<style>html{background-color:#6b4a2b}" + styleSafe(live.worldCss.join("\n")) +
     "\n:root[data-ohana-season]{background-color:#173c36;background-image:var(--harvest-scene,none);background-position:50% 0;background-size:cover;background-attachment:fixed}</style>" : "<style>html{background-color:#6b4a2b}</style>";
-  // The Gathering's painted world follows the season Ohana Home is showing (its art rules name the season).
-  const seasons = live ? [...new Set(live.worldCss.join(" ").match(/data-ohana-season="?([a-z-]+)/g) || [])].map((x) => x.replace(/.*=\"?/, "")) : [];
-  const season = seasons.length === 1 ? seasons[0] : "";
+  // CHRISTmas: the Gathering's painted world is always CHRISTmas now (still lights when "less motion" is on).
+  const season = "christmas";
   const body = '<div id="app"><header id="soloHead" class="ohana-entrance-heading ohana-gathering-heading"><button type="button" class="soft room-home-control" data-close>Back</button>' +
     '<h1 data-unified-title-source>Where’s Waldo</h1></header></div>\n' +
-    "<script>(function(){var r=document.documentElement;if(!r.dataset.ohanaSeason&&" + JSON.stringify(season) + ")r.dataset.ohanaSeason=" + JSON.stringify(season) + ";" +
+    "<script>(function(){var r=document.documentElement;try{if(localStorage.getItem(\"ohana_less_motion\")===\"true\")r.setAttribute(\"data-ohana-xmas-still\",\"\");}catch(e){}if(!r.dataset.ohanaSeason&&" + JSON.stringify(season) + ")r.dataset.ohanaSeason=" + JSON.stringify(season) + ";" +
     "try{var tk=localStorage.getItem('ohana_token');if(tk&&r.dataset.ohanaSeason)fetch('/people/api/family',{headers:{authorization:'Bearer '+tk}}).then(function(x){return x.ok?x.json():null}).then(function(f){" +
-    "if(f&&f.me&&localStorage.getItem('ohana_seasonal_appearance_v1_'+f.me.id)==='normal')delete r.dataset.ohanaSeason;}).catch(function(){});}catch(e){}" +
+    "if(f&&f.me&&localStorage.getItem('ohana_christmas_lights_v1_'+f.me.id)==='normal')delete r.dataset.ohanaSeason;}).catch(function(){});}catch(e){}" +
     "function home(){location.href='/';}window.ohanaOpenBridge=home;" +
     "document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('[data-ohana-home],#soloHead [data-close]');if(!t)return;e.preventDefault();e.stopPropagation();" +
     "if(t.hasAttribute('data-close')&&document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)history.back();else home();},true);})();</script>\n" +

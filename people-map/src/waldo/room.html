@@ -21,11 +21,14 @@ if(OWN)document.documentElement.classList.add("own");
 else{var sh=document.getElementById("soloHead");if(sh)sh.remove();document.documentElement.classList.add("framed");}
 </script>
 <div class="room">
-  <div class="scene gameonly" id="scene"><div class="stage" id="stage"><img class="town" src="/people/art/waldo-town-hd.webp" alt="" draggable="false"><div class="tiles" id="tiles"></div></div></div>
-  <div class="check pics gameonly" id="also"></div>
+  <div class="scene gameonly" id="scene"><div class="stage" id="stage"><img class="town" src="/people/art/waldo-xmas-2k.webp" data-hd="/people/art/waldo-xmas-4k.webp" alt="" draggable="false"></div></div>
   <div class="mapw realonly" id="mapw"><div id="map"></div></div>
+  <div class="ws" id="ws">
+  <div class="check pics gameonly" id="also"></div>
   <div class="line w" id="line"></div>
   <div class="ctl"><span id="clock" class="clock gameonly"></span><button id="hunt" class="gameonly">New hunt</button><button id="real">Where’s my people?</button><button id="everyone" class="realonly">Everyone</button><button id="share" class="realonly">Share: off</button></div>
+  </div>
+  <button type="button" class="ws-tog" id="wsTog" aria-controls="ws" aria-expanded="true" aria-label="Hide menu"><small class="ws-l">Menu</small><span aria-hidden="true">−</span><small class="ws-s">Hide</small></button>
 </div>
 <script>/*MAP_JS*/</script>
 <script>/*ROOM_JS*/</script>
